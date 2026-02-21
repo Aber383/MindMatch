@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Audio Study Method</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: #f1e9ff; /* LIGHT PURPLE BACKGROUND */
+            display: flex;
+            justify-content: center;
+            padding: 30px;
+        }
+
+        .page {
+            width: 100%;
+            max-width: 900px;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #2a2a2a;
+        }
+
+        .box {
+            background: #ffffff;
+            border: 2px solid #d9c4ff;
+            border-radius: 18px;
+            padding: 25px;
+            margin: 20px 0;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+        }
+
+        .box h2 {
+            margin-bottom: 15px;
+            color: #2a2a2a;
+            text-align: center;
+        }
+
+        .center-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        input, textarea, select {
+            width: 100%;
+            max-width: 500px;
+            padding: 12px;
+            margin: 8px 0;
+            border-radius: 12px;
+            border: 2px solid #d9c4ff;
+            outline: none;
+            font-size: 16px;
+        }
+
+        textarea {
+            resize: none;
+        }
+
+        .btn-row {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 10px 16px;
+            border-radius: 12px;
+            border: none;
+            cursor: pointer;
+            background: #9b79ff;
+            color: white;
+            font-weight: 600;
+        }
+
+        button:hover {
+            transform: scale(1.03);
+        }
+
+        .list {
+            list-style: none;
+            padding-left: 0;
+            margin-top: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center; /* CENTER the list */
+            gap: 10px;
+        }
+
+        .list li {
+            width: 100%;
+            max-width: 500px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            border: 1px solid #d9c4ff;
+            padding: 10px;
+            border-radius: 12px;
+            margin: 6px 0;
+        }
+
+        .card-text {
+            text-align: center;
+            margin-top: 12px;
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        /* FLASHCARD SECTION */
+        .flashcard-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .flashcard-section input,
+        .flashcard-section select {
+            width: 100%;
+            max-width: 500px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="page">
+
+    <h1>Audio Study Method</h1>
+
+    <div class="box">
+        <h2>Text to Speech Notes</h2>
+
+        <div class="center-container">
+            <input id="ttsName" placeholder="Note title">
+            <textarea id="ttsText" rows="5" placeholder="Paste or type text here..."></textarea>
+
+            <div class="btn-row">
+                <button onclick="saveTTS()">Save TTS Note</button>
+                <button onclick="speakText()">Listen</button>
+            </div>
+        </div>
+
+        <h3 style="text-align:center;">Saved TTS Notes</h3>
+        <ul id="ttsList" class="list"></ul>
+    </div>
+
+    <div class="box">
+        <h2>Voice Notes</h2>
+
+        <div class="center-container">
+            <input id="voiceName" placeholder="Recording title">
+
+            <div class="btn-row">
+                <button onclick="startRecording()">Start Recording</button>
+                <button onclick="stopRecording()">Stop Recording</button>
+            </div>
+        </div>
+
+        <h3 style="text-align:center;">Saved Voice Notes</h3>
+        <ul id="voiceList" class="list"></ul>
+    </div>
+
+    <div class="box">
+        <h2>Audio Flashcards</h2>
+
+        <div class="flashcard-section">
+            <input id="setName" placeholder="Set Name">
+            <button onclick="createSet()">Create Set</button>
+
+            <select id="setSelect" onchange="loadSet()"></select>
+
+            <input id="frontText" placeholder="Front text">
+            <input id="backText" placeholder="Back text">
+
+            <button onclick="addFlashcard()">Add Flashcard</button>
+
+            <div class="btn-row">
+                <button onclick="prevCard()">Previous</button>
+                <button onclick="nextCard()">Next</button>
+                <button onclick="reveal()">Reveal</button>
+            </div>
+
+            <p id="cardText" class="card-text"></p>
+        </div>
+    </div>
+
+    <div style="text-align:center; margin-top:20px;">
+        <a href="/" class="back-btn">⬅ Back to Home</a>
+    </div>
+
+</div>
+
+<script>
+/* ---------- TEXT TO SPEECH ---------- */
+let ttsNotes = JSON.parse(localStorage.getItem("ttsNotes")) || [];
+
+function speakText(textOverride) {
+    const text = textOverride || document.getElementById("ttsText").value;
+    if (!text) return;
+    speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+}
+
+function saveTTS() {
+    const name = document.getElementById("ttsName").value.trim();
+    const text = document.getElementById("ttsText").value;
+
+    if (!name || !text) return;
+
+    ttsNotes.push({ name, text });
+    localStorage.setItem("ttsNotes", JSON.stringify(ttsNotes));
+
+    document.getElementById("ttsName").value = "";
+    document.getElementById("ttsText").value = "";
+    displayTTSNotes();
+}
+
+function displayTTSNotes() {
+    const list = document.getElementById("ttsList");
+    list.innerHTML = "";
+
+    ttsNotes.forEach((note, index) => {
+        const li = document.createElement("li");
+        const playBtn = document.createElement("button");
+
+        playBtn.textContent = "Listen";
+        playBtn.onclick = () => speakText(note.text);
+
+        li.textContent = `${note.name}: `;
+        li.appendChild(playBtn);
+        list.appendChild(li);
+    });
+}
+
+displayTTSNotes();
+
+/* ---------- VOICE NOTES ---------- */
+let mediaRecorder;
+let audioChunks = [];
+let voiceNotes = JSON.parse(localStorage.getItem("voiceNotes")) || [];
+
+async function startRecording() {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    mediaRecorder = new MediaRecorder(stream);
+    audioChunks = [];
+    mediaRecorder.start();
+    mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+}
+
+function stopRecording() {
+    if (!mediaRecorder) return;
+
+    const name = document.getElementById("voiceName").value.trim();
+    if (!name) return;
+
+    mediaRecorder.stop();
+    mediaRecorder.onstop = () => {
+        const blob = new Blob(audioChunks, { type: "audio/webm" });
+        const reader = new FileReader();
+
+        reader.onloadend = () => {
+            voiceNotes.push({ name, audio: reader.result });
+            localStorage.setItem("voiceNotes", JSON.stringify(voiceNotes));
+            displayVoiceNotes();
+        };
+
+        reader.readAsDataURL(blob);
+    };
+}
+
+function displayVoiceNotes() {
+    const list = document.getElementById("voiceList");
+    list.innerHTML = "";
+
+    voiceNotes.forEach((note, index) => {
+        const li = document.createElement("li");
+        const audio = document.createElement("audio");
+        audio.controls = true;
+        audio.src = note.audio;
+
+        li.textContent = `${note.name}: `;
+        li.appendChild(audio);
+        list.appendChild(li);
+    });
+}
+
+displayVoiceNotes();
+
+/* ---------- AUDIO FLASHCARDS ---------- */
+let flashcardSets = JSON.parse(localStorage.getItem("flashcardSets")) || {};
+let currentSet = null;
+let currentIndex = 0;
+let revealed = false;
+
+function updateSetOptions() {
+    const select = document.getElementById("setSelect");
+    select.innerHTML = "<option value=''>Select Set</option>";
+    Object.keys(flashcardSets).forEach(setName => {
+        const option = document.createElement("option");
+        option.value = setName;
+        option.textContent = setName;
+        select.appendChild(option);
+    });
+}
+
+function createSet() {
+    const name = document.getElementById("setName").value;
+    if (!name) return alert("Enter a set name.");
+    flashcardSets[name] = [];
+    localStorage.setItem("flashcardSets", JSON.stringify(flashcardSets));
+    updateSetOptions();
+}
+
+function loadSet() {
+    const setName = document.getElementById("setSelect").value;
+    if (!setName) return;
+    currentSet = flashcardSets[setName];
+    currentIndex = 0;
+    revealed = false;
+    showCard();
+}
+
+function addFlashcard() {
+    const front = document.getElementById("frontText").value;
+    const back = document.getElementById("backText").value;
+
+    if (!currentSet) return alert("Select a set first.");
+    if (!front || !back) return alert("Enter both front and back.");
+
+    currentSet.push({ front, back });
+    localStorage.setItem("flashcardSets", JSON.stringify(flashcardSets));
+    alert("Flashcard added!");
+}
+
+function showCard() {
+    if (!currentSet || currentSet.length === 0) {
+        document.getElementById("cardText").innerText = "No cards in this set.";
+        return;
+    }
+
+    const card = currentSet[currentIndex];
+    document.getElementById("cardText").innerText = revealed ? card.back : card.front;
+
+    const text = revealed ? card.back : card.front;
+    speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+}
+
+function nextCard() {
+    if (!currentSet) return;
+    currentIndex = (currentIndex + 1) % currentSet.length;
+    revealed = false;
+    showCard();
+}
+
+function prevCard() {
+    if (!currentSet) return;
+    currentIndex = (currentIndex - 1 + currentSet.length) % currentSet.length;
+    revealed = false;
+    showCard();
+}
+
+function reveal() {
+    revealed = true;
+    showCard();
+}
+
+updateSetOptions();
+</script>
+
+</body>
+</html>

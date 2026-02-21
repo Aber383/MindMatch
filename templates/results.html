@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Your Learning Style</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="results-page {{ style }}">
+
+    <div class="results-card">
+        <h1>Your Learning Style</h1>
+        <h2 class="style-title">{{ style | capitalize }}</h2>
+
+        <div class="recommendation-box">
+            {{ recommendation | safe }}
+        </div>
+
+        <div class="results-buttons">
+            <a href="/" class="back-btn">⬅ Back to Home</a>
+            <a href="/{{ style }}" class="back-btn style-btn">Go to {{ style | capitalize }} tools</a>
+        </div>
+    </div>
+
+</body>
+</html>
+
+

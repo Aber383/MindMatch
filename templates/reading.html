@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Reading & Writing Study Tools</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: #f1e9ff; /* light purple */
+            display: flex;
+            justify-content: center;
+            padding: 30px;
+        }
+
+        .page {
+            width: 100%;
+            max-width: 900px;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 25px;
+            color: #2a2a2a;
+        }
+
+        .box {
+            background: #ffffff;
+            border: 2px solid #d9c4ff;
+            border-radius: 18px;
+            padding: 25px;
+            margin: 20px 0;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+        }
+
+        .box h2 {
+            text-align: center;
+            margin-bottom: 15px;
+            color: #2a2a2a;
+        }
+
+        input, textarea, select {
+            width: 100%;
+            max-width: 600px;
+            padding: 12px;
+            margin-top: 10px;
+            border-radius: 12px;
+            border: 2px solid #d9c4ff;
+            outline: none;
+            font-size: 16px;
+        }
+
+        textarea {
+            resize: none;
+        }
+
+        button {
+            padding: 10px 15px;
+            margin-top: 12px;
+            margin-right: 5px;
+            cursor: pointer;
+            border: none;
+            border-radius: 12px;
+            background: #9b79ff;
+            color: white;
+            font-weight: 600;
+        }
+
+        button:hover {
+            transform: scale(1.03);
+        }
+
+        .btn-row {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 12px;
+        }
+
+        .card {
+            border: 2px solid #d9c4ff;
+            padding: 40px;
+            text-align: center;
+            font-size: 20px;
+            cursor: pointer;
+            margin-top: 15px;
+            min-height: 120px;
+            border-radius: 18px;
+            background: #f7f1ff;
+        }
+
+        .log-entry {
+            border: 1px solid #d9c4ff;
+            padding: 10px;
+            margin-top: 8px;
+            background: #f9f9ff;
+            border-radius: 12px;
+            max-width: 600px;
+        }
+
+        .chart-container {
+            overflow-x: auto;
+            border: 1px solid #d9c4ff;
+            padding: 10px;
+            margin-top: 10px;
+            border-radius: 18px;
+            background: #fff;
+        }
+
+        canvas {
+            height: 300px;
+        }
+
+        .center {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+    </style>
+</head>
+<body>
+
+<div class="page">
+
+    <h1>Reading & Writing Study Tools</h1>
+
+    <div class="box">
+        <h2>Study Journal</h2>
+        <div class="center">
+            <textarea id="journal" rows="6" placeholder="Write summaries, reflections, or notes..."></textarea>
+        </div>
+    </div>
+
+    <div class="box">
+        <h2>Flashcards</h2>
+
+        <div class="center">
+            <input id="setName" placeholder="Flashcard Set Name (e.g. Biology Chapter 3)">
+            <input id="term" placeholder="Term">
+            <textarea id="definition" rows="3" placeholder="Definition"></textarea>
+
+            <div class="btn-row">
+                <button onclick="addCard()">Add Card</button>
+                <button onclick="saveSet()">Save Set</button>
+            </div>
+
+            <select id="savedSets" onchange="loadSet()"></select>
+
+            <div id="flashcard" class="card" onclick="flipCard()">Click to study</div>
+
+            <div class="btn-row">
+                <button onclick="prevCard()">◀ Previous</button>
+                <button onclick="nextCard()">Next ▶</button>
+            </div>
+
+            <p id="counter"></p>
+        </div>
+    </div>
+
+    <div class="box">
+        <h2>Reading Log</h2>
+        <div class="center">
+            <input type="date" id="date">
+            <input type="number" id="pages" placeholder="Pages Read">
+            <input type="number" id="minutes" placeholder="Minutes Read">
+
+            <button onclick="addLog()">Add Reading Log</button>
+
+            <div id="logList" class="center"></div>
+        </div>
+    </div>
+
+    <div class="box">
+        <h2>Reading Progress</h2>
+
+        <div class="btn-row">
+            <button onclick="setView('daily')">Daily View</button>
+            <button onclick="setView('weekly')">Weekly View</button>
+        </div>
+
+        <div class="chart-container">
+            <canvas id="chart" height="300"></canvas>
+        </div>
+    </div>
+
+    <div style="text-align:center; margin-top:20px;">
+        <a href="/" class="back-btn">⬅ Back to Home</a>
+    </div>
+</div>
+
+<script>
+/* ---------- JOURNAL ---------- */
+const journal = document.getElementById("journal");
+journal.value = localStorage.getItem("journal") || "";
+journal.oninput = () => localStorage.setItem("journal", journal.value);
+
+/* ---------- FLASHCARDS ---------- */
+let cards = [];
+let current = 0;
+let flipped = false;
+
+function addCard() {
+    const term = document.getElementById("term").value;
+    const def = document.getElementById("definition").value;
+    if (!term || !def) return;
+    cards.push({ term, def });
+    document.getElementById("term").value = "";
+    document.getElementById("definition").value = "";
+    showCard();
+}
+
+function showCard() {
+    if (cards.length === 0) return;
+    flipped = false;
+    document.getElementById("flashcard").textContent = cards[current].term;
+    document.getElementById("counter").textContent =
+        `Card ${current + 1} / ${cards.length}`;
+}
+
+function flipCard() {
+    if (cards.length === 0) return;
+    flipped = !flipped;
+    document.getElementById("flashcard").textContent =
+        flipped ? cards[current].def : cards[current].term;
+}
+
+function nextCard() {
+    if (cards.length === 0) return;
+    current = (current + 1) % cards.length;
+    showCard();
+}
+
+function prevCard() {
+    if (cards.length === 0) return;
+    current = (current - 1 + cards.length) % cards.length;
+    showCard();
+}
+
+function saveSet() {
+    const name = document.getElementById("setName").value;
+    if (!name || cards.length === 0) return;
+    localStorage.setItem("flashcard_" + name, JSON.stringify(cards));
+    loadSetList();
+}
+
+function loadSetList() {
+    const dropdown = document.getElementById("savedSets");
+    dropdown.innerHTML = "<option value=''>Select a set</option>";
+    Object.keys(localStorage)
+        .filter(k => k.startsWith("flashcard_"))
+        .forEach(k => {
+            const opt = document.createElement("option");
+            opt.value = k;
+            opt.textContent = k.replace("flashcard_", "");
+            dropdown.appendChild(opt);
+        });
+}
+
+function loadSet() {
+    const key = document.getElementById("savedSets").value;
+    if (!key) return;
+    cards = JSON.parse(localStorage.getItem(key));
+    current = 0;
+    showCard();
+}
+
+loadSetList();
+
+/* ---------- READING LOG ---------- */
+let logs = JSON.parse(localStorage.getItem("readingLogs")) || [];
+
+function addLog() {
+    const date = document.getElementById("date").value;
+    const pages = Number(document.getElementById("pages").value);
+    const minutes = Number(document.getElementById("minutes").value);
+    if (!date || pages <= 0 || minutes <= 0) return;
+
+    logs.push({ date, pages, minutes });
+    localStorage.setItem("readingLogs", JSON.stringify(logs));
+
+    document.getElementById("pages").value = "";
+    document.getElementById("minutes").value = "";
+
+    renderLogs();
+    drawChart();
+}
+
+function renderLogs() {
+    const list = document.getElementById("logList");
+    list.innerHTML = "";
+    logs.forEach(l => {
+        const div = document.createElement("div");
+        div.className = "log-entry";
+        div.textContent = `${l.date} — ${l.pages} pages, ${l.minutes} minutes`;
+        list.appendChild(div);
+    });
+}
+
+/* ---------- CHART ---------- */
+let viewMode = "daily";
+
+function setView(v) {
+    viewMode = v;
+    drawChart();
+}
+
+function groupByWeek(logs) {
+    const weeks = {};
+    logs.forEach(l => {
+        const d = new Date(l.date);
+        const w = `${d.getFullYear()}-W${Math.ceil(d.getDate() / 7)}`;
+        weeks[w] = (weeks[w] || 0) + l.pages;
+    });
+    return Object.entries(weeks).map(([label, pages]) => ({ label, pages }));
+}
+
+function drawChart() {
+    const canvas = document.getElementById("chart");
+    const ctx = canvas.getContext("2d");
+
+    let data = viewMode === "weekly"
+        ? groupByWeek(logs)
+        : logs.map(l => ({ label: l.date, pages: l.pages }));
+
+    canvas.width = data.length * 100 + 100;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (data.length === 0) return;
+
+    const max = Math.max(...data.map(d => d.pages));
+    const scale = 200 / max;
+
+    data.forEach((d, i) => {
+        const x = 60 + i * 80;
+        const h = d.pages * scale;
+        const y = canvas.height - h - 40;
+
+        ctx.fillStyle = "#9b79ff";
+        ctx.fillRect(x, y, 50, h);
+
+        ctx.fillStyle = "#000";
+        ctx.fillText(d.pages, x + 10, y - 5);
+        ctx.fillText(d.label, x, canvas.height - 20);
+    });
+}
+
+renderLogs();
+drawChart();
+</script>
+
+</body>
+</html>

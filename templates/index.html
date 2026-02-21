@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Study Smarter</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="landing-page">
+
+<div class="container">
+    <div class="header-box">
+        <h1>Find the Study Method That Actually Works for You</h1>
+        <p>
+            Everyone learns differently. This web app helps you identify how you
+            process information so you can study more efficiently.
+        </p>
+        <p>
+            Take a short quiz to discover your learning style, or explore each study
+            method directly.
+        </p>
+    </div>
+
+    <div class="button-box">
+        <a href="/quiz"><button class="quiz-btn">Take the Quiz</button></a>
+
+        <div class="other-buttons">
+            <a href="/visual"><button>Visual</button></a>
+            <a href="/auditory"><button>Auditory</button></a>
+            <a href="/reading"><button>Reading / Writing</button></a>
+            <a href="/kinesthetic"><button>Kinesthetic</button></a>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>
+
+

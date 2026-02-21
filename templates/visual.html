@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Visual Study Tools</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            text-align: center;
+            background-color: #f3f2ff; /* soft purple background */
+            margin: 0;
+            padding: 20px;
+        }
+
+        h1, h2 {
+            color: #2a1b6a;
+        }
+
+        canvas {
+            border: 2px solid #c7b7ff;
+            background-color: #ffffff;
+            margin-bottom: 20px;
+            border-radius: 16px; /* curved edges */
+        }
+
+        button {
+            margin: 5px;
+            padding: 10px 14px;
+            font-size: 14px;
+            border: 2px solid #6d28d9;
+            cursor: pointer;
+            border-radius: 12px; /* curved edges */
+            background-color: #6d28d9;
+            color: #fff;
+            font-weight: 600;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(79, 70, 229, 0.25);
+        }
+
+        input {
+            padding: 8px;
+            margin: 5px;
+            border: 2px solid #c7b7ff;
+            border-radius: 10px; /* curved edges */
+        }
+
+        .tracker {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .tracker-card {
+            border: 2px solid #c7b7ff;
+            padding: 15px;
+            border-radius: 16px; /* curved edges */
+            width: 280px;
+            background-color: #ffffff;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 20px;
+            border: 2px solid #6d28d9;
+            border-radius: 10px; /* curved edges */
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background-color: #6d28d9;
+            border-radius: 10px; /* curved edges */
+        }
+    </style>
+</head>
+
+<body>
+
+<h1>Visual Study Tools 🎨</h1>
+
+<h2>Sketch It Out</h2>
+<div class="tools">
+    <input type="color" id="colorPicker" value="#000000">
+    <input type="range" id="brushSize" min="1" max="10" value="3">
+    <button id="eraserBtn">Eraser</button>
+    <button id="clearWhiteboardBtn">Clear</button>
+    <button id="saveWhiteboardBtn">Save</button>
+</div>
+<canvas id="whiteboardCanvas" width="700" height="400"></canvas>
+
+<h2>Mind Map Builder</h2>
+<div class="tools">
+    <input type="text" id="nodeText" placeholder="Node text">
+    <input type="file" id="nodeImage" accept="image/*">
+    <button id="addNodeBtn">Add Node</button>
+    <button id="clearMindMapBtn">Clear</button>
+    <button id="saveMindMapBtn">Save Map</button>
+</div>
+<canvas id="mindmapCanvas" width="800" height="500"></canvas>
+
+<h2>Visual Progress Tracker 📊</h2>
+
+<div class="tracker">
+
+    <div class="tracker-card">
+        <h3>Log Study Time</h3>
+        <input type="date" id="studyDate"><br>
+        <input type="number" id="studyHours" placeholder="Hours studied" min="0" step="0.5"><br>
+        <button onclick="addStudyLog()">Add</button>
+        <button onclick="clearLogs()">Clear</button>
+        <p id="logCount">Logs: 0</p>
+    </div>
+
+    <div class="tracker-card">
+        <h3>Overall Progress</h3>
+        <div class="progress-bar">
+            <div id="overallFill" class="progress-fill"></div>
+        </div>
+        <p id="overallPercent">0%</p>
+        <p id="levelDisplay">Level: 1</p>
+
+        <div id="goalComplete" style="display:none;">
+            <strong>Goal Complete 🎉</strong><br>
+            <button onclick="startNewWeek()">New Week</button>
+        </div>
+    </div>
+
+    <div class="tracker-card">
+        <h3>Daily Study Trend</h3>
+        <canvas id="lineChart" width="250" height="160"></canvas>
+        <p style="font-size:12px;">Hours studied per day</p>
+    </div>
+
+</div>
+
+<br>
+<div style="text-align:center; margin-top:20px;"><a href="/" class="back-btn">⬅ Back to Home</a></div>
+
+<script>
+/* ================= ELEMENT REFERENCES ================= */
+const wb = document.getElementById("whiteboardCanvas");
+const mc = document.getElementById("mindmapCanvas");
+
+const eraserBtn = document.getElementById("eraserBtn");
+const clearWhiteboardBtn = document.getElementById("clearWhiteboardBtn");
+const saveWhiteboardBtn = document.getElementById("saveWhiteboardBtn");
+const colorPicker = document.getElementById("colorPicker");
+const brushSize = document.getElementById("brushSize");
+
+const addNodeBtn = document.getElementById("addNodeBtn");
+const clearMindMapBtn = document.getElementById("clearMindMapBtn");
+const saveMindMapBtn = document.getElementById("saveMindMapBtn");
+const nodeText = document.getElementById("nodeText");
+const nodeImage = document.getElementById("nodeImage");
+
+const studyDate = document.getElementById("studyDate");
+const studyHours = document.getElementById("studyHours");
+const logCount = document.getElementById("logCount");
+const overallFill = document.getElementById("overallFill");
+const overallPercent = document.getElementById("overallPercent");
+const levelDisplay = document.getElementById("levelDisplay");
+const goalComplete = document.getElementById("goalComplete");
+const chart = document.getElementById("lineChart");
+const ctx = chart.getContext("2d");
+
+/* ================= WHITEBOARD ================= */
+const wctx = wb.getContext("2d");
+let drawing = false, lastX = 0, lastY = 0;
+let isEraser = false;
+
+function fillWB() {
+    wctx.globalCompositeOperation = "source-over";
+    wctx.fillStyle = "#ffffff";
+    wctx.fillRect(0, 0, wb.width, wb.height);
+}
+fillWB();
+
+eraserBtn.onclick = () => {
+    isEraser = !isEraser;
+    wctx.globalCompositeOperation = isEraser ? "destination-out" : "source-over";
+    eraserBtn.style.backgroundColor = isEraser ? "#f0a0a0" : "";
+};
+
+clearWhiteboardBtn.onclick = () => {
+    fillWB();
+    isEraser = false;  // RESET ERASER
+    wctx.globalCompositeOperation = "source-over";
+    eraserBtn.style.backgroundColor = "";
+};
+
+saveWhiteboardBtn.onclick = () => {
+    const a = document.createElement("a");
+    a.href = wb.toDataURL();
+    a.download = "whiteboard.png";
+    a.click();
+};
+
+wb.onmousedown = (e) => {
+    drawing = true;
+    lastX = e.offsetX;
+    lastY = e.offsetY;
+    drawDot(e.offsetX, e.offsetY);
+};
+
+wb.onmouseup = () => drawing = false;
+
+wb.onmousemove = (e) => {
+    if (!drawing) return;
+    drawLine(e.offsetX, e.offsetY);
+};
+
+function drawDot(x, y) {
+    wctx.beginPath();
+    wctx.arc(x, y, brushSize.value / 2, 0, Math.PI * 2);
+    wctx.fillStyle = isEraser ? "#ffffff" : colorPicker.value;
+    wctx.fill();
+}
+
+function drawLine(x, y) {
+    wctx.strokeStyle = colorPicker.value;
+    wctx.lineWidth = brushSize.value;
+    wctx.lineCap = "round";
+    wctx.beginPath();
+    wctx.moveTo(lastX, lastY);
+    wctx.lineTo(x, y);
+    wctx.stroke();
+    lastX = x;
+    lastY = y;
+}
+
+/* ================= MIND MAP ================= */
+const mctx = mc.getContext("2d");
+let nodes = [];
+let draggingNode = null;
+
+class Node {
+    constructor(x, y, text, img) {
+        this.x = x;
+        this.y = y;
+        this.text = text;
+        this.img = img;
+        this.radius = 45;
+    }
+
+    draw() {
+        mctx.beginPath();
+        mctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+        mctx.fillStyle = "#d0e7ff";
+        mctx.fill();
+        mctx.stroke();
+
+        if (this.img) {
+            mctx.save();
+            mctx.beginPath();
+            mctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+            mctx.clip();
+            mctx.drawImage(this.img, this.x - this.radius, this.y - this.radius, this.radius * 2, this.radius * 2);
+            mctx.restore();
+        } else {
+            mctx.fillStyle = "#000";
+            mctx.textAlign = "center";
+            mctx.fillText(this.text, this.x, this.y);
+        }
+    }
+}
+
+function drawMap() {
+    mctx.clearRect(0, 0, mc.width, mc.height);
+    nodes.forEach(n => n.draw());
+}
+
+addNodeBtn.onclick = () => {
+    const text = nodeText.value;
+    const file = nodeImage.files[0];
+
+    if (!text && !file) return alert("Add text or image!");
+
+    if (file) {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            const img = new Image();
+            img.onload = () => {
+                nodes.push(new Node(mc.width/2, mc.height/2, "", img));
+                drawMap();
+            };
+            img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+    } else {
+        nodes.push(new Node(mc.width/2, mc.height/2, text, null));
+        drawMap();
+    }
+
+    nodeText.value = "";
+    nodeImage.value = "";
+};
+
+clearMindMapBtn.onclick = () => {
+    nodes = [];
+    drawMap();
+};
+
+saveMindMapBtn.onclick = () => {
+    const a = document.createElement("a");
+    a.href = mc.toDataURL();
+    a.download = "mindmap.png";
+    a.click();
+};
+
+mc.onmousedown = (e) => {
+    const x = e.offsetX, y = e.offsetY;
+    for (let n of nodes) {
+        if (Math.hypot(n.x - x, n.y - y) < n.radius) {
+            draggingNode = n;
+            break;
+        }
+    }
+};
+
+mc.onmouseup = () => draggingNode = null;
+
+mc.onmousemove = (e) => {
+    if (!draggingNode) return;
+    draggingNode.x = e.offsetX;
+    draggingNode.y = e.offsetY;
+    drawMap();
+};
+
+/* ================= PROGRESS TRACKER ================= */
+const LOG_KEY = "studyLogs";
+const LEVEL_KEY = "studyLevel";
+const GOAL_HOURS = 20;
+
+function getLogs() {
+    return JSON.parse(localStorage.getItem(LOG_KEY) || "[]");
+}
+
+function saveLogs(logs) {
+    localStorage.setItem(LOG_KEY, JSON.stringify(logs));
+}
+
+function getLevel() {
+    return parseInt(localStorage.getItem(LEVEL_KEY) || "1");
+}
+
+function setLevel(level) {
+    localStorage.setItem(LEVEL_KEY, level);
+}
+
+function addStudyLog() {
+    if (!studyDate.value || !studyHours.value) {
+        alert("Enter date and hours");
+        return;
+    }
+
+    const logs = getLogs();
+    logs.push({
+        date: studyDate.value,
+        hours: parseFloat(studyHours.value)
+    });
+
+    saveLogs(logs);
+    updateTracker();
+}
+
+function clearLogs() {
+    localStorage.removeItem(LOG_KEY);
+    updateTracker();
+}
+
+function startNewWeek() {
+    localStorage.removeItem(LOG_KEY);
+    setLevel(getLevel() + 1);
+    goalComplete.style.display = "none";
+    updateTracker();
+}
+
+function updateTracker() {
+    const logs = getLogs();
+    const level = getLevel();
+
+    logCount.innerText = "Logs: " + logs.length;
+    levelDisplay.innerText = "Level: " + level;
+
+    const total = logs.reduce((s, l) => s + l.hours, 0);
+    const percent = Math.min(100, Math.floor((total / GOAL_HOURS) * 100));
+
+    overallFill.style.width = percent + "%";
+    overallPercent.innerText = percent + "%";
+
+    goalComplete.style.display = percent === 100 ? "block" : "none";
+
+    drawLineChart(logs);
+}
+
+function drawLineChart(logs) {
+    ctx.clearRect(0, 0, chart.width, chart.height);
+    if (logs.length < 2) return;
+
+    const maxHours = Math.max(...logs.map(l => l.hours));
+    ctx.beginPath();
+    ctx.strokeStyle = "#6d28d9";
+    ctx.lineWidth = 2;
+
+    logs.forEach((log, i) => {
+        const x = 20 + i * ((chart.width - 40) / (logs.length - 1));
+        const y = chart.height - 20 - (log.hours / maxHours) * (chart.height - 40);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+    });
+
+    ctx.stroke();
+}
+
+updateTracker();
+</script>
+
+</body>
+</html>
