@@ -1,0 +1,14 @@
+# Python artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environment
+.venv/
+
+# IDE/editor files
+*.vscode/
+*.idea/
+
+# Misc
+*.log
